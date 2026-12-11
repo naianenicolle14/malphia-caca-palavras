@@ -1,0 +1,41 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Desafio Malphia</title>
+<style>
+body{margin:0;background:#f4ecd9;color:#293416;font-family:Arial,sans-serif;display:flex;justify-content:center;padding:15px}.app{width:min(720px,100%);background:#fffaf0;border:2px solid #b89445;border-radius:22px;overflow:hidden}.top{background:#33451b;color:white;text-align:center;padding:20px}.top h1{margin:0;letter-spacing:3px}.top p{margin:6px 0 0}.main{padding:16px}.status{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.badge{background:#eee4c9;padding:9px 13px;border-radius:20px;font-weight:bold}.target{text-align:center;border:2px solid #b89445;border-radius:14px;margin:14px 0;padding:10px}.target small{display:block;text-transform:uppercase}.target b{font-size:30px;letter-spacing:3px}#board{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;background:#d8cda9;padding:5px;border-radius:12px;touch-action:none;user-select:none}.cell{aspect-ratio:1;background:#fffdf8;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:clamp(13px,4vw,24px)}.cell.sel{background:#d6c078}.cell.found{background:#33451b;color:white}.help{text-align:center;font-size:14px;color:#666;margin:10px 0}.msg{text-align:center;font-weight:bold;min-height:24px}.win{margin-top:12px;padding:14px;text-align:center;background:#e4efd5;border:1px solid #94ab68;border-radius:13px}.buttons{display:flex;justify-content:center;gap:10px;margin-top:14px}.buttons button{border:0;border-radius:11px;padding:12px 17px;font-weight:bold;background:#33451b;color:#fff}.buttons button:last-child{background:#e8dfc9;color:#293416}.hide{display:none}
+</style></head><body><div class="app"><div class="top"><h1>MALPHIA</h1><p>Desafio da Floresta • Caça-palavras</p></div><div class="main">
+<div class="status"><div class="badge">Encontradas: <span id="score">0</span>/3</div><div class="badge">Rodada: <span id="round">1</span></div></div>
+<div class="target"><small>Encontre esta palavra</small><b id="target">—</b></div><div id="board"></div>
+<div class="help">Toque na primeira letra e arraste até a última. A palavra pode estar em qualquer direção.</div><div class="msg" id="msg"></div>
+<div id="win" class="win hide"><b>🎉 DESAFIO CONCLUÍDO!</b><br>Você encontrou 3 palavras e ganhou o brinde com o produto Malphia.</div>
+<div class="buttons"><button id="new">Nova rodada</button><button id="reset">Recomeçar</button></div>
+</div></div>
+<script>
+const WORDS=["ACEROLA","CAMUCAMU","ANTIOXIDANTE","HIDRATANTE","MALPHIA","AMAZONIA","PRACAXI","BURITI","CUPUACU"],N=12;
+let g=[],word="",path=[],start=null,drag=false,score=0,round=1;
+const B=document.getElementById("board"),T=document.getElementById("target"),S=document.getElementById("score"),R=document.getElementById("round"),M=document.getElementById("msg"),W=document.getElementById("win");
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function make(){
+ g=Array.from({length:N},()=>Array(N).fill(""));path=[];drag=false;M.textContent="";W.classList.add("hide");
+ word=WORDS[rnd(0,WORDS.length-1)];let dirs=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+ for(let z=0;z<1000;z++){let d=dirs[rnd(0,7)],r=rnd(0,N-1),c=rnd(0,N-1),p=[],ok=true;
+  for(let i=0;i<word.length;i++){let rr=r+d[0]*i,cc=c+d[1]*i;if(rr<0||rr>=N||cc<0||cc>=N||g[rr][cc]&&g[rr][cc]!=word[i]){ok=false;break}p.push([rr,cc])}
+  if(ok){path=p;p.forEach((q,i)=>g[q[0]][q[1]]=word[i]);break}
+ }
+ let a="ABCDEFGHIJKLMNOPQRSTUVWXYZ";for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!g[r][c])g[r][c]=a[rnd(0,25)];
+ T.textContent=word;R.textContent=round;draw()
+}
+function draw(){B.innerHTML="";for(let r=0;r<N;r++)for(let c=0;c<N;c++){let x=document.createElement("div");x.className="cell";x.dataset.r=r;x.dataset.c=c;x.textContent=g[r][c];B.appendChild(x)}}
+function cell(x,y){let e=document.elementFromPoint(x,y);return e&&e.classList.contains("cell")?e:null}
+function pos(e){return [+e.dataset.r,+e.dataset.c]}
+function between(a,b){let dr=Math.sign(b[0]-a[0]),dc=Math.sign(b[1]-a[1]);if(!(a[0]==b[0]||a[1]==b[1]||Math.abs(a[0]-b[0])==Math.abs(a[1]-b[1])))return[];let n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))+1;return Array.from({length:n},(_,i)=>[a[0]+dr*i,a[1]+dc*i])}
+function paint(p){B.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));p.forEach(q=>{let e=B.querySelector('.cell[data-r="'+q[0]+'"][data-c="'+q[1]+'"]');if(e)e.classList.add("sel")})}
+function equal(a,b){return a.length==b.length&&a.every((q,i)=>q[0]==b[i][0]&&q[1]==b[i][1])}
+B.onpointerdown=e=>{let x=cell(e.clientX,e.clientY);if(!x)return;drag=true;start=pos(x);B.setPointerCapture(e.pointerId);paint([start])};
+B.onpointermove=e=>{if(!drag)return;let x=cell(e.clientX,e.clientY);if(x)paint(between(start,pos(x)))};
+B.onpointerup=e=>{if(!drag)return;drag=false;let x=cell(e.clientX,e.clientY);if(!x){paint([]);return}let p=between(start,pos(x));paint([]);
+ if(equal(p,path)){p.forEach(q=>{let e=B.querySelector('.cell[data-r="'+q[0]+'"][data-c="'+q[1]+'"]');if(e)e.classList.add("found")});score++;S.textContent=score;
+  if(score==3){T.textContent="CONCLUÍDO!";M.textContent="Você merece o brinde com o produto! 🎁";W.classList.remove("hide")}
+  else{M.textContent="Acertou! Próxima palavra...";round++;setTimeout(make,600)}
+ }else M.textContent="Essa não é a palavra. Tente novamente!";
+};
+document.getElementById("new").onclick=()=>{round++;make()};document.getElementById("reset").onclick=()=>{score=0;round=1;S.textContent=0;make()};make();
+</script></body></html>
